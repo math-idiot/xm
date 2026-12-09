@@ -248,8 +248,11 @@ function solveFast(init,cols,rows){try{
   const cM=makeCtx(cols,rows),cS=makeCtx(cols,rows),t0=Date.now();
   const safe=beamFast(init,cols,rows,1,t0+700,cM,cS);          // 貪婪(保底 + 量速)
   const tg=Math.max(1,Date.now()-t0);                           // 貪婪實際耗時
-  const bw=Math.max(1,Math.min(10,Math.floor(1200/(tg*1.4))));  // 自適應:快裝置寬beam/慢裝置窄, 不超時
-  const wide=beamFast(init,cols,rows,bw,t0+1500,cM,cS);
+  // 自適應寬度。實測每+1寬度約+0.55倍貪婪耗時(BW4≈552/BW10≈1176/貪婪≈199ms)→係數0.7
+  const bw=Math.max(1,Math.min(10,Math.floor(1200/(tg*0.7))));
+  let wide=beamFast(init,cols,rows,bw,t0+1500,cM,cS),used=bw;
+  if(!wide&&bw>1){used=Math.max(1,bw>>1);wide=beamFast(init,cols,rows,used,t0+2000,cM,cS);} // 超時→半寬再試,不直接掉回貪婪
+  solveFast.lastBW=wide?used:1;
   let best=null;for(const m of [safe,wide])if(m&&(!best||m.length<best.length))best=m;
   if(!best)return null;const out=[];for(let i=0;i<best.length;i+=2)out.push({from:best[i],to:best[i+1]});return out;
  }catch(e){return null;}}
@@ -268,18 +271,6 @@ function hungarian(cost){
       for(let j=0;j<=n;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}j0=j1;}while(p[j0]!==0);
     do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);}
   const assign=new Array(n);let tot=0;for(let j=1;j<=n;j++){assign[p[j]-1]=j-1;tot+=cost[p[j]-1][j-1];}return{assign,tot};
-}
-// 釘住「內容已吻合自己家tile」的格(cost[i][i]≤2.5×最佳匹配), 只對剩餘格做指派。
-// 防盤面大片相似格(天空/地板/白衣)被互相指派→多出無謂步數/把已對的格算成沒對。
-function permWithHome(cost,N){
-  const R=3.5,homeR=new Array(N).fill(false);
-  for(let p=0;p<N;p++){let b=Infinity;for(let h=0;h<N;h++)if(cost[p][h]<b)b=cost[p][h];homeR[p]=cost[p][p]<=R*Math.max(1,b);}
-  const perm=new Array(N),fc=[],ft=[],ut=new Array(N).fill(false);
-  for(let p=0;p<N;p++)if(homeR[p]){perm[p]=p;ut[p]=true;}
-  for(let p=0;p<N;p++)if(!homeR[p])fc.push(p);
-  for(let t=0;t<N;t++)if(!ut[t])ft.push(t);
-  if(fc.length){const sub=fc.map(p=>ft.map(t=>cost[p][t]));const a=hungarian(sub).assign;for(let i=0;i<fc.length;i++)perm[fc[i]]=ft[a[i]];}
-  return perm;
 }
 
 // ===== 取樣 =====
@@ -408,13 +399,13 @@ $('confirmBtn').onclick=async()=>{
     for(let pos=0;pos<N;pos++){const row=new Array(N);let b1=Infinity,b2=Infinity;
       for(let h=0;h<N;h++){const d=ssd(fb[pos],fo[h]);row[h]=d;if(d<b1){b2=b1;b1=d;}else if(d<b2)b2=d;}
       cost.push(row);if(b2<b1*1.25)ambiguous++;}
-    perm=permWithHome(cost,N);
+    if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
+    perm=hungarian(cost).assign;
     $('alignNote').innerHTML='<div class="note">計算較短解…</div>';await new Promise(r=>setTimeout(r,30));
     let fast=null;try{fast=solveFast(perm.slice(),cols,rows);if(fast)fast=postTrim(perm.slice(),fast,cols,rows);}catch(e){fast=null;}
     moves=fast||solve(perm.slice(),cols,rows);
-    try{let chk=perm.slice();if(moves)for(const m of moves)applyGrab(chk,cols,rows,m.from,m.to);window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null,fast:!!fast,solved:moves?isSolved(chk):false};}catch(e){}
+    try{let chk=perm.slice();if(moves)for(const m of moves)applyGrab(chk,cols,rows,m.from,m.to);window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null,fast:!!fast,bw:solveFast.lastBW,solved:moves?isSolved(chk):false};}catch(e){}
     if(!moves){$('alignNote').innerHTML='<div class="note warn">算不出來(極少見),請重新框選或換張更清楚的截圖。</div>';$('confirmBtn').disabled=false;return;}
-    if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
     $('alignNote').innerHTML='';$('confirmBtn').disabled=false;
     $('detLine').innerHTML=`已辨識:<b>${detLine}</b> · 較短解 <b>${moves.length}</b> 步`;
     stopPlay();stepState=perm.slice();stepIdx=0;$('totStep').textContent=moves.length;$('doneNote').hidden=true;
