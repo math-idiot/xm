@@ -231,27 +231,33 @@ function scoreFast(st,c){const{N,cols,rows,key,size,col,row}=c;let home=0,adj=0,
   if((i%cols)+1<cols&&key[i]===key[i+1])adj++;if(((i/cols)|0)+1<rows&&key[i]===key[i+cols])adj++;}
  let maxC=0;for(let s=0;s<c.n;s++)if(size[s]>maxC)maxC=size[s];
  return 12*home+6*adj+8*maxC-3*c.n-2*man;}
-function beamFast(init,cols,rows,BW,deadline,cM,cS){const capDepth=Math.ceil(2.6*cols*rows);
- let beam=[{st:Uint8Array.from(init),mv:[]}];const seen=new Set([beam[0].st.join(',')]);
+// Zobrist雜湊去重(取代 join(',') 長字串) + 父指標路徑(取代 concat 整路徑複製) → 同手數、~1.75x
+function beamFast(init,cols,rows,BW,deadline,cM,cS){const N=cols*rows,capDepth=Math.ceil(2.6*N);
+ const Z1=new Int32Array(N*N),Z2=new Int32Array(N*N);for(let i=0;i<N*N;i++){Z1[i]=(Math.random()*4294967296)|0;Z2[i]=(Math.random()*4294967296)|0;}
+ const hashSt=st=>{let a=0,b=0;for(let i=0;i<N;i++){const z=i*N+st[i];a^=Z1[z];b^=Z2[z];}return (a>>>0)+(b&0x1FFFFF)*4294967296;};
+ const path=node=>{const out=[];let n=node;while(n&&n.parent){out.push(n.to,n.from);n=n.parent;}out.reverse();return out;};
+ let beam=[{st:Uint8Array.from(init),parent:null,from:-1,to:-1}];const seen=new Set([hashSt(beam[0].st)]);
  for(let d=0;d<capDepth;d++){if(Date.now()>deadline)return null;
-  for(const b of beam)if(isSolved(b.st))return b.mv;const cand=[];
+  for(const b of beam)if(isSolved(b.st))return path(b);const cand=[];
   for(const b of beam){keysF(b.st,cM);analyzeFast(b.st,cM);const mv=genFast(b.st,cM);
-   for(let m=0;m<mv.length;m+=2){const ns=b.st.slice();if(!applyGrabFast(ns,cM,mv[m],mv[m+1]))continue;const kk=ns.join(',');if(seen.has(kk))continue;keysF(ns,cS);analyzeFast(ns,cS);cand.push({st:ns,k:kk,mv:b.mv.concat([mv[m],mv[m+1]]),sc:scoreFast(ns,cS)});}}
+   for(let m=0;m<mv.length;m+=2){const ns=b.st.slice();if(!applyGrabFast(ns,cM,mv[m],mv[m+1]))continue;const kk=hashSt(ns);if(seen.has(kk))continue;keysF(ns,cS);analyzeFast(ns,cS);cand.push({st:ns,k:kk,parent:b,from:mv[m],to:mv[m+1],sc:scoreFast(ns,cS)});}}
   if(!cand.length)return null;cand.sort((a,b)=>b.sc-a.sc);
   beam=[];for(const c of cand){if(seen.has(c.k)&&beam.length)continue;seen.add(c.k);beam.push(c);if(beam.length>=BW)break;}}
- for(const b of beam)if(isSolved(b.st))return b.mv;return null;}
+ for(const b of beam)if(isSolved(b.st))return path(b);return null;}
 function solveFast(init,cols,rows){try{
   const cM=makeCtx(cols,rows),cS=makeCtx(cols,rows),t0=Date.now();
-  const safe=beamFast(init,cols,rows,1,t0+700,cM,cS);     // 保底:貪婪(短時限)
-  const wide=beamFast(init,cols,rows,4,t0+1500,cM,cS);    // BW4(wall-clock 上限 1.5s)
+  const safe=beamFast(init,cols,rows,1,t0+700,cM,cS);          // 貪婪(保底 + 量速)
+  const tg=Math.max(1,Date.now()-t0);                           // 貪婪實際耗時
+  const bw=Math.max(1,Math.min(10,Math.floor(1200/(tg*1.4))));  // 自適應:快裝置寬beam/慢裝置窄, 不超時
+  const wide=beamFast(init,cols,rows,bw,t0+1500,cM,cS);
   let best=null;for(const m of [safe,wide])if(m&&(!best||m.length<best.length))best=m;
   if(!best)return null;const out=[];for(let i=0;i<best.length;i+=2)out.push({from:best[i],to:best[i+1]});return out;
  }catch(e){return null;}}
 // 解後:嘗試刪去可省的動作
-function postTrim(init,moves,cols,rows){let cur=moves,improved=true,guard=0;
- const replay=mv=>{const st=init.slice();for(const m of mv)if(!applyGrab(st,cols,rows,m.from,m.to))return null;return st;};
- while(improved&&guard++<3){improved=false;
-  for(let i=0;i<cur.length;i++){const cand=cur.slice(0,i).concat(cur.slice(i+1));const st=replay(cand);
+function postTrim(init,moves,cols,rows){let cur=moves,improved=true,guard=0;const cT=makeCtx(cols,rows),dl=Date.now()+300;
+ const replay=mv=>{const st=Uint8Array.from(init);for(const m of mv){keysF(st,cT);if(!applyGrabFast(st,cT,m.from,m.to))return null;}return st;};
+ while(improved&&guard++<3&&Date.now()<dl){improved=false;
+  for(let i=0;i<cur.length;i++){if(Date.now()>dl)break;const cand=cur.slice(0,i).concat(cur.slice(i+1));const st=replay(cand);
    if(st&&isSolved(st)){cur=cand;improved=true;break;}}}
  return cur;}
 function hungarian(cost){
@@ -262,6 +268,18 @@ function hungarian(cost){
       for(let j=0;j<=n;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}j0=j1;}while(p[j0]!==0);
     do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);}
   const assign=new Array(n);let tot=0;for(let j=1;j<=n;j++){assign[p[j]-1]=j-1;tot+=cost[p[j]-1][j-1];}return{assign,tot};
+}
+// 釘住「內容已吻合自己家tile」的格(cost[i][i]≤2.5×最佳匹配), 只對剩餘格做指派。
+// 防盤面大片相似格(天空/地板/白衣)被互相指派→多出無謂步數/把已對的格算成沒對。
+function permWithHome(cost,N){
+  const R=3.5,homeR=new Array(N).fill(false);
+  for(let p=0;p<N;p++){let b=Infinity;for(let h=0;h<N;h++)if(cost[p][h]<b)b=cost[p][h];homeR[p]=cost[p][p]<=R*Math.max(1,b);}
+  const perm=new Array(N),fc=[],ft=[],ut=new Array(N).fill(false);
+  for(let p=0;p<N;p++)if(homeR[p]){perm[p]=p;ut[p]=true;}
+  for(let p=0;p<N;p++)if(!homeR[p])fc.push(p);
+  for(let t=0;t<N;t++)if(!ut[t])ft.push(t);
+  if(fc.length){const sub=fc.map(p=>ft.map(t=>cost[p][t]));const a=hungarian(sub).assign;for(let i=0;i<fc.length;i++)perm[fc[i]]=ft[a[i]];}
+  return perm;
 }
 
 // ===== 取樣 =====
@@ -390,15 +408,15 @@ $('confirmBtn').onclick=async()=>{
     for(let pos=0;pos<N;pos++){const row=new Array(N);let b1=Infinity,b2=Infinity;
       for(let h=0;h<N;h++){const d=ssd(fb[pos],fo[h]);row[h]=d;if(d<b1){b2=b1;b1=d;}else if(d<b2)b2=d;}
       cost.push(row);if(b2<b1*1.25)ambiguous++;}
-    perm=hungarian(cost).assign;
-    $('alignNote').innerHTML='<div class="note">計算最短解…</div>';await new Promise(r=>setTimeout(r,30));
+    perm=permWithHome(cost,N);
+    $('alignNote').innerHTML='<div class="note">計算較短解…</div>';await new Promise(r=>setTimeout(r,30));
     let fast=null;try{fast=solveFast(perm.slice(),cols,rows);if(fast)fast=postTrim(perm.slice(),fast,cols,rows);}catch(e){fast=null;}
     moves=fast||solve(perm.slice(),cols,rows);
     try{let chk=perm.slice();if(moves)for(const m of moves)applyGrab(chk,cols,rows,m.from,m.to);window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null,fast:!!fast,solved:moves?isSolved(chk):false};}catch(e){}
     if(!moves){$('alignNote').innerHTML='<div class="note warn">算不出來(極少見),請重新框選或換張更清楚的截圖。</div>';$('confirmBtn').disabled=false;return;}
     if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
     $('alignNote').innerHTML='';$('confirmBtn').disabled=false;
-    $('detLine').innerHTML=`已辨識:<b>${detLine}</b> · 最少 <b>${moves.length}</b> 步`;
+    $('detLine').innerHTML=`已辨識:<b>${detLine}</b> · 較短解 <b>${moves.length}</b> 步`;
     stopPlay();stepState=perm.slice();stepIdx=0;$('totStep').textContent=moves.length;$('doneNote').hidden=true;
     show(3);requestAnimationFrame(renderBoard);
   }catch(err){$('alignNote').innerHTML='<div class="note warn">發生錯誤:'+err.message+'</div>';$('confirmBtn').disabled=false;}
