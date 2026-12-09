@@ -178,6 +178,54 @@ function solve(init,cols,rows){
   for(const o of[rm,rm.slice().reverse(),cm,cm.slice().reverse()]){const r=planOrder(init,cols,rows,o);if(r.ok&&(!best||r.moves.length<best.moves.length))best=r;}
   return best?best.moves:null;
 }
+// ===== 速解:大塊優先 + 合併(beam) ,善用「整塊一次拖到定位」。失敗則退回上面的保證解法 =====
+function hashSt(st){let h=2166136261>>>0;for(let i=0;i<st.length;i++){h^=(st[i]+1);h=Math.imul(h,16777619);}return h>>>0;}
+function analyzeF(st,cols,rows){const N=cols*rows,comp=new Int32Array(N).fill(-1),seeds=[],dxs=[],dys=[],stack=[];
+ for(let i=0;i<N;i++){if(comp[i]>=0)continue;const id=seeds.length,di=(i%cols)-(st[i]%cols),dj=((i/cols)|0)-((st[i]/cols)|0);
+  seeds.push(i);dxs.push(di);dys.push(dj);comp[i]=id;stack.length=0;stack.push(i);
+  while(stack.length){const cur=stack.pop(),cc=cur%cols,cr=(cur/cols)|0;
+   if(cc+1<cols){const n=cur+1;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
+   if(cc>0){const n=cur-1;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
+   if(cr+1<rows){const n=cur+cols;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
+   if(cr>0){const n=cur-cols;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}}}
+ return {comp,seeds,dxs,dys};}
+function scoreF(st,cols,rows,an){const N=cols*rows;let home=0,adj=0,man=0;const sz=new Int32Array(an.seeds.length);
+ for(let i=0;i<N;i++)sz[an.comp[i]]++;let maxC=0;for(let i=0;i<sz.length;i++)if(sz[i]>maxC)maxC=sz[i];
+ for(let i=0;i<N;i++){if(st[i]===i)home++;const ci=an.comp[i];
+  if((i%cols)+1<cols&&an.comp[i+1]===ci)adj++;if(((i/cols)|0)+1<rows&&an.comp[i+cols]===ci)adj++;
+  if(st[i]!==i)man+=Math.abs((i%cols)-(st[i]%cols))+Math.abs(((i/cols)|0)-((st[i]/cols)|0));}
+ return 12*home+6*adj+8*maxC-3*an.seeds.length-2*man;}
+function genF(st,cols,rows,an){const N=cols*rows,mv=[],seen=new Set(),pos=new Int32Array(N);for(let i=0;i<N;i++)pos[st[i]]=i;
+ const push=(f,t)=>{if(f===t)return;const k=f*4096+t;if(seen.has(k))return;seen.add(k);mv.push(f,t);};
+ for(let s=0;s<an.seeds.length;s++){if(an.dxs[s]===0&&an.dys[s]===0)continue;const sd=an.seeds[s];push(sd,st[sd]);}
+ const dd=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let i=0;i<N;i++){const hc=st[i]%cols,hr=(st[i]/cols)|0,ic=i%cols,ir=(i/cols)|0;
+  for(let k=0;k<4;k++){const nhc=hc+dd[k][0],nhr=hr+dd[k][1];if(nhc<0||nhc>=cols||nhr<0||nhr>=rows)continue;
+   const tile=nhr*cols+nhc,p2=pos[tile];if(an.comp[p2]===an.comp[i])continue;const g2=an.seeds[an.comp[p2]];
+   const tc=(g2%cols)+((ic+dd[k][0])-(p2%cols)),tr=((g2/cols)|0)+((ir+dd[k][1])-((p2/cols)|0));
+   if(tc<0||tc>=cols||tr<0||tr>=rows)continue;push(g2,tr*cols+tc);}}
+ return mv;}
+function solveFast(init,cols,rows){
+ const N=cols*rows,BW=2,capDepth=Math.ceil(2.4*N);
+ let beam=[{st:init.slice(),mv:[]}];const seen=new Set([hashSt(init)]);
+ for(let d=0;d<capDepth;d++){
+  for(const b of beam)if(isSolved(b.st))return b.mv;
+  const cand=[];
+  for(const b of beam){const an=analyzeF(b.st,cols,rows),mv=genF(b.st,cols,rows,an);
+   for(let m=0;m<mv.length;m+=2){const ns=b.st.slice();if(!applyGrab(ns,cols,rows,mv[m],mv[m+1]))continue;
+    const k=hashSt(ns);if(seen.has(k))continue;cand.push({st:ns,k,mv:b.mv.concat([{from:mv[m],to:mv[m+1]}]),sc:scoreF(ns,cols,rows,analyzeF(ns,cols,rows))});}}
+  if(!cand.length)return null;cand.sort((a,b)=>b.sc-a.sc);
+  beam=[];for(const c of cand){if(seen.has(c.k)&&beam.length)continue;seen.add(c.k);beam.push(c);if(beam.length>=BW)break;}
+ }
+ for(const b of beam)if(isSolved(b.st))return b.mv;return null;
+}
+// 解後:嘗試刪去可省的動作
+function postTrim(init,moves,cols,rows){let cur=moves,improved=true,guard=0;
+ const replay=mv=>{const st=init.slice();for(const m of mv)if(!applyGrab(st,cols,rows,m.from,m.to))return null;return st;};
+ while(improved&&guard++<3){improved=false;
+  for(let i=0;i<cur.length;i++){const cand=cur.slice(0,i).concat(cur.slice(i+1));const st=replay(cand);
+   if(st&&isSolved(st)){cur=cand;improved=true;break;}}}
+ return cur;}
 function hungarian(cost){
   const n=cost.length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
   for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF),used=new Array(n+1).fill(false);
@@ -315,8 +363,10 @@ $('confirmBtn').onclick=async()=>{
       for(let h=0;h<N;h++){const d=ssd(fb[pos],fo[h]);row[h]=d;if(d<b1){b2=b1;b1=d;}else if(d<b2)b2=d;}
       cost.push(row);if(b2<b1*1.25)ambiguous++;}
     perm=hungarian(cost).assign;
-    moves=solve(perm.slice(),cols,rows);
-    try{window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null};}catch(e){}
+    $('alignNote').innerHTML='<div class="note">計算最短解…</div>';await new Promise(r=>setTimeout(r,30));
+    let fast=null;try{fast=solveFast(perm.slice(),cols,rows);if(fast)fast=postTrim(perm.slice(),fast,cols,rows);}catch(e){fast=null;}
+    moves=fast||solve(perm.slice(),cols,rows);
+    try{let chk=perm.slice();if(moves)for(const m of moves)applyGrab(chk,cols,rows,m.from,m.to);window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null,fast:!!fast,solved:moves?isSolved(chk):false};}catch(e){}
     if(!moves){$('alignNote').innerHTML='<div class="note warn">算不出來(極少見),請重新框選或換張更清楚的截圖。</div>';$('confirmBtn').disabled=false;return;}
     if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
     $('alignNote').innerHTML='';$('confirmBtn').disabled=false;
@@ -342,14 +392,21 @@ function renderBoard(){
   for(let i=1;i<cols;i++){bctx.beginPath();bctx.moveTo(i*CW,0);bctx.lineTo(i*CW,boardCv.height);bctx.stroke();}
   for(let i=1;i<rows;i++){bctx.beginPath();bctx.moveTo(0,i*CH);bctx.lineTo(boardCv.width,i*CH);bctx.stroke();}
   if(stepIdx<moves.length){const m=moves[stepIdx];const[fc,fr]=rc(m.from,cols);const[tc,tr]=rc(m.to,cols);
-    const acc=cs('--accent'),hi=cs('--hi');bctx.lineWidth=Math.max(3,mn*0.09);
+    const acc=cs('--accent'),hi=cs('--hi');
+    const grp=collectGroup(stepState,cols,rows,m.from),dCol=tc-fc,dRow=tr-fr;
+    if(grp.length>1){bctx.lineWidth=Math.max(2,mn*0.05);
+      bctx.strokeStyle=hi;for(const gi of grp){const[gc,gr]=rc(gi,cols);bctx.strokeRect((gc+dCol)*CW+2,(gr+dRow)*CH+2,CW-4,CH-4);}
+      bctx.strokeStyle=acc;for(const gi of grp){const[gc,gr]=rc(gi,cols);bctx.strokeRect(gc*CW+2,gr*CH+2,CW-4,CH-4);}}
+    bctx.lineWidth=Math.max(3,mn*0.09);
     bctx.strokeStyle=hi;bctx.strokeRect(tc*CW+2,tr*CH+2,CW-4,CH-4);
     bctx.strokeStyle=acc;bctx.strokeRect(fc*CW+2,fr*CH+2,CW-4,CH-4);
     const x1=fc*CW+CW/2,y1=fr*CH+CH/2,x2=tc*CW+CW/2,y2=tr*CH+CH/2;
     bctx.strokeStyle=acc;bctx.lineWidth=Math.max(3,mn*0.07);bctx.beginPath();bctx.moveTo(x1,y1);bctx.lineTo(x2,y2);bctx.stroke();
     const ang=Math.atan2(y2-y1,x2-x1),ah=Math.max(8,mn*0.28);bctx.fillStyle=acc;bctx.beginPath();bctx.moveTo(x2,y2);
     bctx.lineTo(x2-ah*Math.cos(ang-0.4),y2-ah*Math.sin(ang-0.4));bctx.lineTo(x2-ah*Math.cos(ang+0.4),y2-ah*Math.sin(ang+0.4));bctx.closePath();bctx.fill();
-    $('instr').innerHTML='把 <span class="chip chipA">亮橘</span> 那塊拖到 <span class="chip chipB">淺黃</span> 的位置';
+    $('instr').innerHTML=grp.length>1
+      ?'抓 <span class="chip chipA">亮橘</span> 這整塊拖到 <span class="chip chipB">淺黃</span>(整塊會一起動)'
+      :'把 <span class="chip chipA">亮橘</span> 那塊拖到 <span class="chip chipB">淺黃</span> 的位置';
   }else{$('instr').innerHTML='🎉 完成!拼圖已全部歸位';}
   $('curStep').textContent=Math.min(stepIdx,moves.length);$('prevBtn').disabled=stepIdx===0;$('nextBtn').disabled=stepIdx>=moves.length;
   if(stepIdx>=moves.length){$('doneNote').hidden=false;$('doneNote').className='note good';$('doneNote').textContent=`全部 ${moves.length} 步完成。`;}
