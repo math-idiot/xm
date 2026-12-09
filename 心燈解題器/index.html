@@ -8,93 +8,84 @@
 <style>
 :root{
   --bg:#1a1410; --panel:#241c15; --panel2:#2e241a; --line:#3d3022;
-  --fg:#f3e9db; --muted:#b09a82; --accent:#e8a94b; --hi:#ffd27d;
-  --good:#6fb98f; --warn:#d9655a;
-  --font:"Noto Sans TC",system-ui,sans-serif; --disp:"Noto Serif TC",Georgia,serif;
-  color-scheme:dark;
+  --fg:#f3e9db; --muted:#b09a82; --accent:#e8a94b; --hi:#ffd27d; --good:#6fb98f; --warn:#d9655a;
+  --font:"Noto Sans TC",system-ui,sans-serif; --disp:"Noto Serif TC",Georgia,serif; color-scheme:dark;
 }
-:root[data-theme="light"]{
-  --bg:#f5ede0; --panel:#fffaf1; --panel2:#f1e6d3; --line:#e0d2bc;
-  --fg:#2c2015; --muted:#7a6650; --accent:#b9741f; --hi:#8a5a12; --good:#3f8a63; --warn:#c0493e; color-scheme:light;
-}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
-  --bg:#f5ede0; --panel:#fffaf1; --panel2:#f1e6d3; --line:#e0d2bc;
-  --fg:#2c2015; --muted:#7a6650; --accent:#b9741f; --hi:#8a5a12; --good:#3f8a63; --warn:#c0493e; color-scheme:light;
-}}
-*{box-sizing:border-box}
-html,body{margin:0}
+:root[data-theme="light"]{--bg:#f5ede0;--panel:#fffaf1;--panel2:#f1e6d3;--line:#e0d2bc;--fg:#2c2015;--muted:#7a6650;--accent:#b9741f;--hi:#8a5a12;--good:#3f8a63;--warn:#c0493e;color-scheme:light;}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f5ede0;--panel:#fffaf1;--panel2:#f1e6d3;--line:#e0d2bc;--fg:#2c2015;--muted:#7a6650;--accent:#b9741f;--hi:#8a5a12;--good:#3f8a63;--warn:#c0493e;color-scheme:light;}}
+*{box-sizing:border-box} html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);line-height:1.55;font-size:15px;-webkit-text-size-adjust:100%}
-img{max-width:100%}
-[hidden]{display:none!important}
-.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 48px}
-header h1{font-family:var(--disp);font-weight:700;font-size:1.7rem;margin:0;letter-spacing:.02em}
-header p{color:var(--muted);margin:.35rem 0 0;font-size:.92rem}
-.tbar{display:flex;justify-content:flex-end;margin-top:8px}
-.tbar button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:.3em .7em;font-size:.8rem;cursor:pointer}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
-.card.off{opacity:.4;pointer-events:none}
-.step-tag{display:inline-flex;align-items:center;gap:.5em;font-size:.8rem;color:var(--accent);font-weight:600;letter-spacing:.04em;margin-bottom:.5rem}
-.step-tag b{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--accent);color:var(--bg);font-size:.8em}
-h2{font-size:1.05rem;margin:.1rem 0 .7rem;font-weight:600}
-label.fld{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.3rem}
-select{width:100%;padding:.7em .8em;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:1rem;font-family:inherit}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;width:100%;padding:.85em 1em;background:var(--accent);color:#1a1410;border:none;border-radius:11px;font-size:1.02rem;font-weight:700;cursor:pointer}
+img{max-width:100%} [hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.top h1{font-family:var(--disp);font-weight:700;font-size:1.35rem;margin:0;letter-spacing:.02em}
+.top button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:.3em .7em;font-size:.8rem;cursor:pointer}
+.sub{color:var(--muted);font-size:.9rem;margin:.1rem 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;width:100%;padding:.9em 1em;background:var(--accent);color:#1a1410;border:none;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer}
 .btn:active{filter:brightness(.94)} .btn.sec{background:var(--panel2);color:var(--fg);border:1px solid var(--line);font-weight:600}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.drop{border:1.5px dashed var(--line);border-radius:12px;padding:26px 14px;text-align:center;color:var(--muted);cursor:pointer}
-.drop.hot{border-color:var(--accent);background:var(--panel2);color:var(--fg)}
-.drop strong{color:var(--fg)}
-.hint{font-size:.82rem;color:var(--muted);margin:.6rem 0 0}
-.canvas-box{position:relative;margin-top:12px;touch-action:none;border-radius:10px;overflow:hidden;background:#000}
+.btn.big{padding:1.3em 1em;font-size:1.15rem;margin-top:18px}
+.row{display:flex;gap:10px;margin-top:14px} .row .btn{flex:1}
+.hint{font-size:.84rem;color:var(--muted);margin:.7rem 0 0;text-align:center}
+.canvas-box{position:relative;margin-top:14px;touch-action:none;border-radius:12px;overflow:hidden;background:#000}
 canvas{display:block;width:100%;height:auto}
-.slider{width:100%;margin:12px 0 2px;accent-color:var(--accent)}
-.note{background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;padding:.6em .8em;font-size:.85rem;margin-top:12px}
+.toggle{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:8px;padding:.4em .7em;font-size:.8rem;cursor:pointer}
+.slider{width:100%;margin:14px 0 2px;accent-color:var(--accent)}
+.slabel{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.note{background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;padding:.6em .8em;font-size:.86rem;margin-top:14px}
 .note.warn{border-left-color:var(--warn)} .note.good{border-left-color:var(--good)}
-.stepinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-variant-numeric:tabular-nums}
+.dropbig{margin-top:18px;border:2px dashed var(--line);border-radius:16px;padding:46px 18px;text-align:center;color:var(--muted);cursor:pointer}
+.dropbig.hot{border-color:var(--accent);background:var(--panel2);color:var(--fg)}
+.dropbig .ic{font-size:2.4rem;line-height:1}
+.detline{font-size:.95rem;margin:2px 0 0;text-align:center}
+.detline b{font-family:var(--disp)}
+.stepwrap{margin-top:14px}
+.instr{text-align:center;font-size:1.12rem;margin-top:10px;min-height:1.6em}
+.stepinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-variant-numeric:tabular-nums}
 .stepinfo .count{font-size:1.5rem;font-weight:700;font-family:var(--disp)}
 .stepinfo .count small{font-size:.9rem;color:var(--muted);font-weight:400}
-.instr{text-align:center;font-size:1.05rem;margin-top:6px;min-height:1.6em}
 .chip{display:inline-block;padding:.08em .5em;border-radius:6px;font-weight:700}
 .chipA{background:var(--accent);color:#1a1410} .chipB{background:var(--hi);color:#1a1410}
-.toggle{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:8px;padding:.4em .7em;font-size:.8rem;cursor:pointer}
+.manual{margin-top:14px} .manual select{width:100%;padding:.7em .8em;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:1rem;font-family:inherit;margin-top:6px}
+.link{display:inline-block;margin-top:12px;color:var(--accent);font-size:.85rem;text-decoration:underline;cursor:pointer;background:none;border:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>心燈解題器</h1>
-    <p>上傳你當前的拼圖截圖,框出盤面,它會一步步告訴你哪兩塊互換,用最少步數排好。全程在你手機本地運算,不連線、不碰帳號。</p>
-  </header>
-  <div class="tbar"><button id="themeBtn">☾ 深/淺</button></div>
+  <div class="top"><h1>心燈解題器</h1><button id="themeBtn">☾</button></div>
 
-  <div class="card" id="c1">
-    <div class="step-tag"><b>1</b>選關卡</div>
-    <h2>你在玩哪一關?</h2>
-    <label class="fld" for="lvl">每日挑戰或不確定 → 選「自動辨識」</label>
-    <select id="lvl"></select>
-    <p class="hint" id="gridinfo"></p>
-  </div>
-
-  <div class="card off" id="c2">
-    <div class="step-tag"><b>2</b>上傳截圖</div>
-    <h2>放進你的拼圖截圖</h2>
-    <div class="drop" id="drop"><p><strong>點這裡選圖</strong> 或拖進來</p><p class="hint">也可直接貼上(Ctrl/⌘+V)</p></div>
+  <!-- ① 上傳 -->
+  <section id="s1">
+    <p class="sub">上傳你現在拼圖的截圖,它會一步步告訴你怎麼拖。全程在本機運算,不連線、不碰帳號。</p>
+    <div class="dropbig" id="drop">
+      <div class="ic">＋</div>
+      <p><strong>上傳拼圖截圖</strong></p>
+      <p class="hint">點這裡選圖 · 或拖進來 · 或貼上(Ctrl/⌘+V)</p>
+    </div>
     <input type="file" id="file" accept="image/*" hidden>
-  </div>
+  </section>
 
-  <div class="card off" id="c3">
-    <div class="step-tag"><b>3</b>框選盤面</div>
-    <h2>把框對準拼圖本體</h2>
-    <p class="hint">拖動框移動、用滑桿調大小。框比例已鎖定,只要蓋住整片拼圖(不含上下的標題、計時器、按鈕)。可開格線確認對齊。</p>
+  <!-- ② 對準 -->
+  <section id="s2" hidden>
+    <p class="sub">拖動框移動、下面滑桿調大小,蓋住<strong>整片拼圖</strong>(上下的標題、計時器不要框進去)。</p>
     <div class="canvas-box" id="cropBox"><canvas id="shotCv"></canvas><button class="toggle" id="gridToggle">顯示格線</button></div>
-    <input type="range" class="slider" id="sizeSlider" min="30" max="100" value="82">
-    <button class="btn" id="solveBtn">開始解題</button>
-    <div id="matchNote"></div>
-  </div>
+    <div class="slabel"><span>小</span><span>框大小</span><span>大</span></div>
+    <input type="range" class="slider" id="sizeSlider" min="30" max="100" value="86">
+    <div class="row">
+      <button class="btn sec" id="backTo1">重新選圖</button>
+      <button class="btn" id="confirmBtn">對準了,解題</button>
+    </div>
+    <div id="alignNote"></div>
+    <div class="manual" id="manualWrap" hidden>
+      <label class="sub" for="lvl">手動選關卡:</label>
+      <select id="lvl"></select>
+    </div>
+    <div style="text-align:center"><button class="link" id="manualLink">辨識不準?改用手動選關</button></div>
+  </section>
 
-  <div class="card off" id="c4">
-    <div class="step-tag"><b>4</b>照著拖</div>
-    <h2>解題步驟</h2>
+  <!-- ③ 解題 -->
+  <section id="s3" hidden>
+    <p class="detline" id="detLine"></p>
     <div class="canvas-box"><canvas id="boardCv"></canvas></div>
     <p class="instr" id="instr"></p>
     <div class="stepinfo">
@@ -106,14 +97,16 @@ canvas{display:block;width:100%;height:auto}
     </div>
     <div class="note" id="doneNote" hidden></div>
     <p class="hint">亮橘框=要「抓起來」的那塊,淺黃框=拖去的位置。拖好後按「下一步」。</p>
-  </div>
+    <div class="row"><button class="btn sec" id="restart">換一張截圖</button></div>
+  </section>
 </div>
 
 <script src="levels.js"></script>
 <script>
 'use strict';
-const LEVELS=LVLDATA.LEVELS, DESC=LVLDATA.DESC, DINSET=LVLDATA.INSET;
+const LEVELS=LVLDATA.LEVELS, DESC=LVLDATA.DESC, DINSET=LVLDATA.INSET, GS=LVLDATA.GS||2, DLEN=GS*GS*3;
 const byId=id=>LEVELS.find(l=>l.id===id);
+const BOARD_ASPECT=704/1052;
 
 // ===== 解題引擎(忠實移植遊戲 CollectDragGroup / SwapGroupItems) =====
 const rc=(i,c)=>[i%c,Math.floor(i/c)];
@@ -132,14 +125,14 @@ function applyGrab(st,cols,rows,src,dst){
   for(const gi of grp){const[gc,gr]=rc(gi,cols);const tc=gc+dCol,tr=gr+dRow;if(tc<0||tc>=cols||tr<0||tr>=rows)return false;}
   const gset=new Set(grp),pset=new Set();
   for(const gi of grp){pset.add(gi);const[gc,gr]=rc(gi,cols);pset.add((gr+dRow)*cols+(gc+dCol));}
-  const saved={};for(const p of pset)saved[p]=st[p];const fut={};
+  const saved={};for(const q of pset)saved[q]=st[q];const fut={};
   for(const gi of grp){const[gc,gr]=rc(gi,cols);fut[(gr+dRow)*cols+(gc+dCol)]=saved[gi];}
   const disp=[],vac=[];
   for(const gi of grp){const[gc,gr]=rc(gi,cols);const tgt=(gr+dRow)*cols+(gc+dCol);
     if(!gset.has(tgt))disp.push(saved[tgt]);
     let isT=false;for(const o of grp){const[oc,or_]=rc(o,cols);if((or_+dRow)*cols+(oc+dCol)===gi){isT=true;break;}}if(!isT)vac.push(gi);}
   for(let i=0;i<vac.length;i++)if(disp[i]!==undefined)fut[vac[i]]=disp[i];
-  for(const p of pset)if(fut[p]!==undefined)st[p]=fut[p];return true;
+  for(const q of pset)if(fut[q]!==undefined)st[q]=fut[q];return true;
 }
 const isSolved=st=>st.every((v,i)=>v===i);
 const cleanSwap=(st,a,b)=>{const t=st[a];st[a]=st[b];st[b]=t;};
@@ -181,7 +174,6 @@ function solve(init,cols,rows){
   for(const o of[rm,rm.slice().reverse(),cm,cm.slice().reverse()]){const r=planOrder(init,cols,rows,o);if(r.ok&&(!best||r.moves.length<best.moves.length))best=r;}
   return best?best.moves:null;
 }
-// 匈牙利:回傳 {assign, cost}
 function hungarian(cost){
   const n=cost.length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
   for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF),used=new Array(n+1).fill(false);
@@ -193,7 +185,6 @@ function hungarian(cost){
 }
 
 // ===== 取樣 =====
-// 細特徵 8x8(最終配對用,取每格中央64%)
 function cellFeats(cv,cols,rows){
   const W=cv.width,H=cv.height,cw=W/cols,ch=H/rows,K=8,ins=0.18;
   const tmp=document.createElement('canvas');tmp.width=K;tmp.height=K;const tc=tmp.getContext('2d',{willReadFrequently:true});
@@ -204,78 +195,73 @@ function cellFeats(cv,cols,rows){
     for(let i=0;i<K*K;i++){f[i*3]=d[i*4];f[i*3+1]=d[i*4+1];f[i*3+2]=d[i*4+2];}fs.push(f);}
   return fs;
 }
-// 辨識指紋:每格 2x2 象限平均RGB(與離線 DESC 一致,inset=DINSET)
 function boardDesc(cv,cols,rows){
   const W=cv.width,H=cv.height,cw=W/cols,ch=H/rows,ins=DINSET;
-  const tmp=document.createElement('canvas');tmp.width=2;tmp.height=2;const tc=tmp.getContext('2d',{willReadFrequently:true});
+  const tmp=document.createElement('canvas');tmp.width=GS;tmp.height=GS;const tc=tmp.getContext('2d',{willReadFrequently:true});
   const out=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    tc.clearRect(0,0,2,2);tc.drawImage(cv,cw*(c+ins),ch*(r+ins),cw*(1-2*ins),ch*(1-2*ins),0,0,2,2);
-    const d=tc.getImageData(0,0,2,2).data;
-    // 象限順序:左上,右上,左下,右下 -> 與離線一致
-    const idx=[0,1,2,3];for(const q of idx){out.push(d[q*4],d[q*4+1],d[q*4+2]);}}
+    tc.clearRect(0,0,GS,GS);tc.drawImage(cv,cw*(c+ins),ch*(r+ins),cw*(1-2*ins),ch*(1-2*ins),0,0,GS,GS);
+    const d=tc.getImageData(0,0,GS,GS).data;
+    for(let q=0;q<GS*GS;q++){out.push(d[q*4],d[q*4+1],d[q*4+2]);}}
   return out;
 }
-function ssd(a,b){let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d;}return s;}
-function ssdArr(a,ao,b,bo,len){let s=0;for(let i=0;i<len;i++){const d=a[ao+i]-b[bo+i];s+=d*d;}return s;}
-
-// 把裁切框畫成 cols*S x rows*S 的 canvas
+const ssd=(a,b)=>{let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d;}return s;};
+const ssdArr=(a,ao,b,bo,len)=>{let s=0;for(let i=0;i<len;i++){const d=a[ao+i]-b[bo+i];s+=d*d;}return s;};
 function cropToCanvas(cols,rows,S){
   const r=cropRect(),sc=shotImg.width/shotCv.width;
   const cv=document.createElement('canvas');cv.width=cols*S;cv.height=rows*S;
   cv.getContext('2d',{willReadFrequently:true}).drawImage(shotImg,r.x*sc,r.y*sc,r.w*sc,r.h*sc,0,0,cv.width,cv.height);
   return cv;
 }
-// 自動辨識:比對碎片集合,回傳 {level, norm, margin}
 function detectLevel(){
   let best=null,second=Infinity;
   for(const lv of LEVELS){
     const cols=lv.cols,rows=lv.rows,N=cols*rows;
     const cv=cropToCanvas(cols,rows,28);
     const bd=boardDesc(cv,cols,rows),od=DESC[lv.id];
-    const cost=[];for(let pos=0;pos<N;pos++){const row=new Array(N);for(let h=0;h<N;h++)row[h]=ssdArr(bd,pos*12,od,h*12,12);cost.push(row);}
+    const cost=[];for(let pos=0;pos<N;pos++){const row=new Array(N);for(let h=0;h<N;h++)row[h]=ssdArr(bd,pos*DLEN,od,h*DLEN,DLEN);cost.push(row);}
     const {tot}=hungarian(cost);const norm=tot/N;
     if(!best||norm<best.norm){second=best?best.norm:Infinity;best={level:lv,norm};}
     else if(norm<second)second=norm;
   }
-  best.margin=second/Math.max(1,best.norm);return best;
+  best.margin=second/Math.max(1,best.norm);try{window.__det={id:best.level.id,norm:Math.round(best.norm),second:Math.round(second),margin:+best.margin.toFixed(2)};}catch(e){}return best;
 }
 
-// ===== UI =====
+// ===== 畫面流程 =====
 const $=id=>document.getElementById(id);
-let origImg=null,shotImg=null,curLevel=null;
+const cs=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let origImg=null,shotImg=null,curLevel=null,manualPick='';
 let perm=null,moves=null,stepState=null,stepIdx=0,showGridCrop=false;
-const crop={cx:.5,cy:.5,scale:.82};
+const crop={cx:.5,cy:.5,scale:.86};
+function show(n){for(const s of['s1','s2','s3'])$(s).hidden=(s!=='s'+n);window.scrollTo({top:0,behavior:'smooth'});}
 
 try{const sv=localStorage.getItem('xd_theme');if(sv)document.documentElement.setAttribute('data-theme',sv);}catch(e){}
-$('themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme');
-  const nx=cur==='light'?'dark':(cur==='dark'?'light':(matchMedia('(prefers-color-scheme:dark)').matches?'light':'dark'));
-  document.documentElement.setAttribute('data-theme',nx);try{localStorage.setItem('xd_theme',nx);}catch(e){}};
+$('themeBtn').onclick=()=>{const c=document.documentElement.getAttribute('data-theme');
+  const nx=c==='light'?'dark':(c==='dark'?'light':(matchMedia('(prefers-color-scheme:dark)').matches?'light':'dark'));
+  document.documentElement.setAttribute('data-theme',nx);try{localStorage.setItem('xd_theme',nx);}catch(e){}if(shotImg&&!$('s2').hidden)drawShot();if(curLevel&&!$('s3').hidden)renderBoard();};
 
-// 下拉:自動辨識 + 故事關卡(每日不逐一列,用自動辨識)
-{const o=document.createElement('option');o.value='auto';o.textContent='🔍 自動辨識(每日挑戰 / 不確定關名)';$('lvl').appendChild(o);
- LEVELS.filter(l=>l.type===1).sort((a,b)=>a.order-b.order).forEach(l=>{const op=document.createElement('option');op.value=l.id;op.textContent=`第${l.order}關 ${l.name}(${l.cols}×${l.rows})`;$('lvl').appendChild(op);});}
-$('lvl').onchange=()=>{const v=$('lvl').value;$('gridinfo').textContent=v==='auto'?'上傳後自動判斷是哪張圖、幾乘幾':`盤面 ${byId(v).cols}×${byId(v).rows}(共 ${byId(v).cols*byId(v).rows} 塊)`;};
-$('gridinfo').textContent='上傳後自動判斷是哪張圖、幾乘幾';
+// 手動下拉(只在需要時出現)
+{LEVELS.filter(l=>l.type===1).sort((a,b)=>a.order-b.order).forEach(l=>{const op=document.createElement('option');op.value=l.id;op.textContent=`第${l.order}關 ${l.name}(${l.cols}×${l.rows})`;$('lvl').appendChild(op);});
+ const do_=document.createElement('option');do_.value='daily';do_.textContent='每日挑戰(9×9)';$('lvl').appendChild(do_);}
+$('manualLink').onclick=()=>{$('manualWrap').hidden=!$('manualWrap').hidden;};
+$('lvl').onchange=()=>{manualPick=$('lvl').value;};
 
-function loadImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('載入失敗 '+src));im.src=src;});}
+function loadImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error(src));im.src=src;});}
 
-// 上傳
+// ① 上傳
 $('drop').onclick=()=>$('file').click();
 $('file').onchange=e=>{if(e.target.files[0])readImg(e.target.files[0]);};
 ['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('hot');}));
 ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot');}));
 $('drop').addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readImg(f);});
-window.addEventListener('paste',e=>{for(const it of (e.clipboardData||{}).items||[])if(it.type.startsWith('image/')){readImg(it.getAsFile());break;}});
-function readImg(file){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{shotImg=im;
-  $('c2').classList.remove('off');$('c3').classList.remove('off');crop.cx=.5;crop.cy=.5;crop.scale=.82;drawShot();
-  $('c3').scrollIntoView({behavior:'smooth',block:'start'});};im.src=fr.result;};fr.readAsDataURL(file);}
+window.addEventListener('paste',e=>{if(!$('s1').hidden||!$('s2').hidden)for(const it of (e.clipboardData||{}).items||[])if(it.type.startsWith('image/')){readImg(it.getAsFile());break;}});
+function readImg(file){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{shotImg=im;crop.cx=.5;crop.cy=.5;crop.scale=.86;$('sizeSlider').value=86;manualPick='';$('manualWrap').hidden=true;$('alignNote').innerHTML='';show(2);requestAnimationFrame(drawShot);};im.src=fr.result;};fr.readAsDataURL(file);}
+$('backTo1').onclick=()=>show(1);
+$('restart').onclick=()=>{$('file').value='';show(1);};
 
-// 框選
+// ② 對準
 const shotCv=$('shotCv'),sctx=shotCv.getContext('2d');
-const BOARD_ASPECT=704/1052; // 盤面永遠是整張圖比例(與格數無關)
-function curAspect(){return BOARD_ASPECT;}
-function cropRect(){const cw=shotCv.width,ch=shotCv.height,asp=curAspect();
+function cropRect(){const cw=shotCv.width,ch=shotCv.height,asp=BOARD_ASPECT;
   let h=crop.scale*ch,w=h*asp;if(w>cw){w=cw;h=w/asp;}
   let x=crop.cx*cw-w/2,y=crop.cy*ch-h/2;x=Math.max(0,Math.min(cw-w,x));y=Math.max(0,Math.min(ch-h,y));return{x,y,w,h};}
 function drawShot(){
@@ -286,9 +272,10 @@ function drawShot(){
   sctx.fillRect(0,0,shotCv.width,r.y);sctx.fillRect(0,r.y+r.h,shotCv.width,shotCv.height-r.y-r.h);
   sctx.fillRect(0,r.y,r.x,r.h);sctx.fillRect(r.x+r.w,r.y,shotCv.width-r.x-r.w,r.h);
   sctx.strokeStyle=cs('--accent')||'#e8a94b';sctx.lineWidth=2;sctx.strokeRect(r.x,r.y,r.w,r.h);
-  if(showGridCrop){const v=$('lvl').value;if(v!=='auto'){const g=byId(v);sctx.strokeStyle='rgba(255,210,125,.6)';sctx.lineWidth=1;
-    for(let i=1;i<g.cols;i++){const x=r.x+r.w*i/g.cols;sctx.beginPath();sctx.moveTo(x,r.y);sctx.lineTo(x,r.y+r.h);sctx.stroke();}
-    for(let i=1;i<g.rows;i++){const y=r.y+r.h*i/g.rows;sctx.beginPath();sctx.moveTo(r.x,y);sctx.lineTo(r.x+r.w,y);sctx.stroke();}}}
+  if(showGridCrop){const g=(manualPick&&manualPick!=='daily')?byId(manualPick):(manualPick==='daily'?{cols:9,rows:9}:null);
+    if(g){sctx.strokeStyle='rgba(255,210,125,.6)';sctx.lineWidth=1;
+      for(let i=1;i<g.cols;i++){const x=r.x+r.w*i/g.cols;sctx.beginPath();sctx.moveTo(x,r.y);sctx.lineTo(x,r.y+r.h);sctx.stroke();}
+      for(let i=1;i<g.rows;i++){const y=r.y+r.h*i/g.rows;sctx.beginPath();sctx.moveTo(r.x,y);sctx.lineTo(r.x+r.w,y);sctx.stroke();}}}
   sctx.restore();
 }
 $('gridToggle').onclick=()=>{showGridCrop=!showGridCrop;$('gridToggle').textContent=showGridCrop?'隱藏格線':'顯示格線';drawShot();};
@@ -297,45 +284,49 @@ let dragging=false,dsx=0,dsy=0,dcx=0,dcy=0;
 shotCv.addEventListener('pointerdown',e=>{dragging=true;shotCv.setPointerCapture(e.pointerId);dsx=e.clientX;dsy=e.clientY;dcx=crop.cx;dcy=crop.cy;});
 shotCv.addEventListener('pointermove',e=>{if(!dragging)return;const b=shotCv.getBoundingClientRect();crop.cx=Math.max(0,Math.min(1,dcx+(e.clientX-dsx)/b.width));crop.cy=Math.max(0,Math.min(1,dcy+(e.clientY-dsy)/b.height));drawShot();});
 shotCv.addEventListener('pointerup',()=>dragging=false);
-window.addEventListener('resize',()=>{if(shotImg&&!$('c3').classList.contains('off'))drawShot();});
+window.addEventListener('resize',()=>{if(shotImg&&!$('s2').hidden)drawShot();});
 
-// 開始解題
-$('solveBtn').onclick=async()=>{
-  $('matchNote').innerHTML='<div class="note">辨識中…</div>';
+// 對準了 → 解題
+$('confirmBtn').onclick=async()=>{
+  $('alignNote').innerHTML='<div class="note">辨識中…</div>';$('confirmBtn').disabled=true;
   await new Promise(r=>setTimeout(r,20));
-  let lv,detNote='';
-  if($('lvl').value==='auto'){
-    const det=detectLevel();lv=det.level;
-    detNote=`辨識為:<b>${lv.name==='每日挑戰'?'每日挑戰':'第'+lv.order+'關 '+lv.name}</b>(${lv.cols}×${lv.rows})`;
-    if(det.margin<3){$('matchNote').innerHTML=`<div class="note warn">不太確定是哪張圖(可能框沒對準)。猜測:${detNote}。請調整框,或改用上面手動選關卡。</div>`;}
-  }else lv=byId($('lvl').value);
-  curLevel=lv;
-  try{origImg=await loadImage('map_'+lv.id+'.jpg');}catch(e){$('matchNote').innerHTML='<div class="note warn">原圖載入失敗('+lv.id+')。</div>';return;}
-  const cols=lv.cols,rows=lv.rows,N=cols*rows,S=28;
-  const bo=cropToCanvas(cols,rows,S);
-  const oc=document.createElement('canvas');oc.width=cols*S;oc.height=rows*S;oc.getContext('2d',{willReadFrequently:true}).drawImage(origImg,0,0,oc.width,oc.height);
-  const fb=cellFeats(bo,cols,rows),fo=cellFeats(oc,cols,rows);
-  const cost=[];let ambiguous=0;
-  for(let pos=0;pos<N;pos++){const row=new Array(N);let b1=Infinity,b2=Infinity;
-    for(let h=0;h<N;h++){const d=ssd(fb[pos],fo[h]);row[h]=d;if(d<b1){b2=b1;b1=d;}else if(d<b2)b2=d;}
-    cost.push(row);if(b2<b1*1.25)ambiguous++;}
-  perm=hungarian(cost).assign;
-  moves=solve(perm.slice(),cols,rows);
-  try{window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null};}catch(e){}
-  if(!moves){$('matchNote').innerHTML='<div class="note warn">這個盤面算不出來(極少見),請重新框選或換張更清楚的截圖。</div>';return;}
-  let note=(detNote?`<div class="note">${detNote}</div>`:'');
-  if(ambiguous>N*0.25)note+='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再按一次。</div>';
-  else note+=`<div class="note good">完成辨識,最少 ${moves.length} 步排好。往下照著拖。</div>`;
-  $('matchNote').innerHTML=note;
-  stepState=perm.slice();stepIdx=0;$('c4').classList.remove('off');$('totStep').textContent=moves.length;$('doneNote').hidden=true;
-  renderBoard();$('c4').scrollIntoView({behavior:'smooth',block:'start'});
+  let lv,detLine='';
+  try{
+    if(manualPick){
+      if(manualPick==='daily'){const det=detectLevel();lv=det.level.type===2?det.level:byId('2000001');}
+      else lv=byId(manualPick);
+      detLine=`${lv.name==='每日挑戰'?'每日挑戰':'第'+lv.order+'關 '+lv.name}(${lv.cols}×${lv.rows})`;
+    }else{
+      const det=detectLevel();lv=det.level;
+      detLine=`${lv.name==='每日挑戰'?'每日挑戰':'第'+lv.order+'關 '+lv.name}(${lv.cols}×${lv.rows})`;
+      if(det.margin<1.3){$('alignNote').innerHTML=`<div class="note warn">不太確定是哪張(可能框沒對準)。再調整框,或點下面「手動選關」。</div>`;$('confirmBtn').disabled=false;$('manualWrap').hidden=false;return;}
+    }
+    curLevel=lv;
+    try{origImg=await loadImage('map_'+lv.id+'.jpg');}catch(e){$('alignNote').innerHTML='<div class="note warn">原圖載入失敗('+lv.id+')。</div>';$('confirmBtn').disabled=false;return;}
+    const cols=lv.cols,rows=lv.rows,N=cols*rows,S=28;
+    const bo=cropToCanvas(cols,rows,S);
+    const oc=document.createElement('canvas');oc.width=cols*S;oc.height=rows*S;oc.getContext('2d',{willReadFrequently:true}).drawImage(origImg,0,0,oc.width,oc.height);
+    const fb=cellFeats(bo,cols,rows),fo=cellFeats(oc,cols,rows);
+    const cost=[];let ambiguous=0;
+    for(let pos=0;pos<N;pos++){const row=new Array(N);let b1=Infinity,b2=Infinity;
+      for(let h=0;h<N;h++){const d=ssd(fb[pos],fo[h]);row[h]=d;if(d<b1){b2=b1;b1=d;}else if(d<b2)b2=d;}
+      cost.push(row);if(b2<b1*1.25)ambiguous++;}
+    perm=hungarian(cost).assign;
+    moves=solve(perm.slice(),cols,rows);
+    try{window.__xd={levelId:lv.id,cols,rows,perm:perm.slice(),moves:moves?moves.length:null};}catch(e){}
+    if(!moves){$('alignNote').innerHTML='<div class="note warn">算不出來(極少見),請重新框選或換張更清楚的截圖。</div>';$('confirmBtn').disabled=false;return;}
+    if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
+    $('alignNote').innerHTML='';$('confirmBtn').disabled=false;
+    $('detLine').innerHTML=`已辨識:<b>${detLine}</b> · 最少 <b>${moves.length}</b> 步`;
+    stepState=perm.slice();stepIdx=0;$('totStep').textContent=moves.length;$('doneNote').hidden=true;
+    show(3);requestAnimationFrame(renderBoard);
+  }catch(err){$('alignNote').innerHTML='<div class="note warn">發生錯誤:'+err.message+'</div>';$('confirmBtn').disabled=false;}
 };
 
-// 步驟盤面
+// ③ 解題盤面
 const boardCv=$('boardCv'),bctx=boardCv.getContext('2d');
-const cs=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function renderBoard(){
-  const lv=curLevel,cols=lv.cols,rows=lv.rows,maxW=Math.min(520,($('c4').clientWidth||480)-32),S=Math.max(24,Math.floor(maxW/cols));
+  const lv=curLevel,cols=lv.cols,rows=lv.rows,maxW=Math.min(520,($('s3').clientWidth||480)-0),S=Math.max(24,Math.floor(maxW/cols));
   boardCv.width=cols*S;boardCv.height=rows*S;
   const ow=origImg.naturalWidth/cols,oh=origImg.naturalHeight/rows;
   for(let pos=0;pos<cols*rows;pos++){const home=stepState[pos];const[pc,pr]=rc(pos,cols);const[hc,hr]=rc(home,cols);
