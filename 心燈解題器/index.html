@@ -178,47 +178,64 @@ function solve(init,cols,rows){
   for(const o of[rm,rm.slice().reverse(),cm,cm.slice().reverse()]){const r=planOrder(init,cols,rows,o);if(r.ok&&(!best||r.moves.length<best.moves.length))best=r;}
   return best?best.moves:null;
 }
-// ===== 速解:大塊優先 + 合併(beam) ,善用「整塊一次拖到定位」。失敗則退回上面的保證解法 =====
-function hashSt(st){let h=2166136261>>>0;for(let i=0;i<st.length;i++){h^=(st[i]+1);h=Math.imul(h,16777619);}return h>>>0;}
-function analyzeF(st,cols,rows){const N=cols*rows,comp=new Int32Array(N).fill(-1),seeds=[],dxs=[],dys=[],stack=[];
- for(let i=0;i<N;i++){if(comp[i]>=0)continue;const id=seeds.length,di=(i%cols)-(st[i]%cols),dj=((i/cols)|0)-((st[i]/cols)|0);
-  seeds.push(i);dxs.push(di);dys.push(dj);comp[i]=id;stack.length=0;stack.push(i);
-  while(stack.length){const cur=stack.pop(),cc=cur%cols,cr=(cur/cols)|0;
-   if(cc+1<cols){const n=cur+1;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
-   if(cc>0){const n=cur-1;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
-   if(cr+1<rows){const n=cur+cols;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}
-   if(cr>0){const n=cur-cols;if(comp[n]<0&&(n%cols)-(st[n]%cols)===di&&((n/cols)|0)-((st[n]/cols)|0)===dj){comp[n]=id;stack.push(n);}}}}
- return {comp,seeds,dxs,dys};}
-function scoreF(st,cols,rows,an){const N=cols*rows;let home=0,adj=0,man=0;const sz=new Int32Array(an.seeds.length);
- for(let i=0;i<N;i++)sz[an.comp[i]]++;let maxC=0;for(let i=0;i<sz.length;i++)if(sz[i]>maxC)maxC=sz[i];
- for(let i=0;i<N;i++){if(st[i]===i)home++;const ci=an.comp[i];
-  if((i%cols)+1<cols&&an.comp[i+1]===ci)adj++;if(((i/cols)|0)+1<rows&&an.comp[i+cols]===ci)adj++;
-  if(st[i]!==i)man+=Math.abs((i%cols)-(st[i]%cols))+Math.abs(((i/cols)|0)-((st[i]/cols)|0));}
- return 12*home+6*adj+8*maxC-3*an.seeds.length-2*man;}
-function genF(st,cols,rows,an){const N=cols*rows,mv=[],seen=new Set(),pos=new Int32Array(N);for(let i=0;i<N;i++)pos[st[i]]=i;
- const push=(f,t)=>{if(f===t)return;const k=f*4096+t;if(seen.has(k))return;seen.add(k);mv.push(f,t);};
- for(let s=0;s<an.seeds.length;s++){if(an.dxs[s]===0&&an.dys[s]===0)continue;const sd=an.seeds[s];push(sd,st[sd]);}
+// ===== 速解引擎(typed-array;移動/序列已與保證解法逐盤驗證一致。BW4 + wall-clock時間上限 + 貪婪保底)=====
+const ZERO_KEY=(16<<6)|16;
+function makeCtx(cols,rows){const N=cols*rows;return{cols,rows,N,n:0,
+ col:Int8Array.from({length:N},(_,i)=>i%cols),row:Int8Array.from({length:N},(_,i)=>(i/cols)|0),
+ key:new Int16Array(N),comp:new Int16Array(N),size:new Int16Array(N),seed:new Int16Array(N),stack:new Int16Array(N),
+ stamp:0,mark:new Int32Array(N),grp:new Int16Array(N),val:new Int16Array(N),disp:new Int16Array(N),vac:new Int16Array(N),
+ dstamp:0,dmark:new Int32Array(N*N)};}
+function keysF(st,c){const{N,col,row,key}=c;for(let i=0;i<N;i++){const h=st[i];key[i]=((col[i]-col[h]+16)<<6)|(row[i]-row[h]+16);}}
+function analyzeFast(st,c){const{N,cols,rows,col,row,key,comp,size,seed,stack}=c;for(let i=0;i<N;i++)comp[i]=-1;let n=0;
+ for(let i=0;i<N;i++){if(comp[i]>=0)continue;const k=key[i];let sp=0,cnt=0,m;stack[sp++]=i;comp[i]=n;
+  while(sp){const cur=stack[--sp];cnt++;const cc=col[cur],cr=row[cur];
+   if(cc+1<cols&&comp[m=cur+1]<0&&key[m]===k){comp[m]=n;stack[sp++]=m;}
+   if(cc>0&&comp[m=cur-1]<0&&key[m]===k){comp[m]=n;stack[sp++]=m;}
+   if(cr+1<rows&&comp[m=cur+cols]<0&&key[m]===k){comp[m]=n;stack[sp++]=m;}
+   if(cr>0&&comp[m=cur-cols]<0&&key[m]===k){comp[m]=n;stack[sp++]=m;}}
+  seed[n]=i;size[n]=cnt;n++;}c.n=n;return n;}
+function applyGrabFast(st,c,src,dst){const{cols,rows,col,row,key}=c;const dC=col[dst]-col[src],dR=row[dst]-row[src];if(!dC&&!dR)return false;
+ const k=key[src],stamp=++c.stamp,grp=c.grp,mark=c.mark;let h=0,t=0,m;grp[t++]=src;mark[src]=stamp;
+ while(h<t){const cur=grp[h++],cc=col[cur],cr=row[cur];
+  if(cc+1<cols&&mark[m=cur+1]!==stamp&&key[m]===k){mark[m]=stamp;grp[t++]=m;}
+  if(cc>0&&mark[m=cur-1]!==stamp&&key[m]===k){mark[m]=stamp;grp[t++]=m;}
+  if(cr+1<rows&&mark[m=cur+cols]!==stamp&&key[m]===k){mark[m]=stamp;grp[t++]=m;}
+  if(cr>0&&mark[m=cur-cols]!==stamp&&key[m]===k){mark[m]=stamp;grp[t++]=m;}}
+ const shift=dR*cols+dC;
+ for(let j=0;j<t;j++){const gi=grp[j],nc=col[gi]+dC,nr=row[gi]+dR;if(nc<0||nc>=cols||nr<0||nr>=rows)return false;}
+ let nd=0,nv=0;const val=c.val,disp=c.disp,vac=c.vac;
+ for(let j=0;j<t;j++){const gi=grp[j];val[j]=st[gi];const tg=gi+shift;if(mark[tg]!==stamp)disp[nd++]=st[tg];
+  const pc=col[gi]-dC,pr=row[gi]-dR;const pre=(pc<0||pc>=cols||pr<0||pr>=rows)?-1:pr*cols+pc;if(pre<0||mark[pre]!==stamp)vac[nv++]=gi;}
+ for(let j=0;j<t;j++)st[grp[j]+shift]=val[j];
+ for(let i=0;i<nv&&i<nd;i++)st[vac[i]]=disp[i];return true;}
+function genFast(st,c){const{N,cols,rows,col,row,key,comp,seed}=c,mv=[];const ds=++c.dstamp,dm=c.dmark,pos=c.stack;
+ for(let i=0;i<N;i++)pos[st[i]]=i;
+ const push=(f,t)=>{if(f===t)return;const kk=f*N+t;if(dm[kk]===ds)return;dm[kk]=ds;mv.push(f,t);};
+ for(let s=0;s<c.n;s++){if(key[seed[s]]===ZERO_KEY)continue;push(seed[s],st[seed[s]]);}
  const dd=[[1,0],[-1,0],[0,1],[0,-1]];
- for(let i=0;i<N;i++){const hc=st[i]%cols,hr=(st[i]/cols)|0,ic=i%cols,ir=(i/cols)|0;
-  for(let k=0;k<4;k++){const nhc=hc+dd[k][0],nhr=hr+dd[k][1];if(nhc<0||nhc>=cols||nhr<0||nhr>=rows)continue;
-   const tile=nhr*cols+nhc,p2=pos[tile];if(an.comp[p2]===an.comp[i])continue;const g2=an.seeds[an.comp[p2]];
-   const tc=(g2%cols)+((ic+dd[k][0])-(p2%cols)),tr=((g2/cols)|0)+((ir+dd[k][1])-((p2/cols)|0));
-   if(tc<0||tc>=cols||tr<0||tr>=rows)continue;push(g2,tr*cols+tc);}}
+ for(let i=0;i<N;i++){const hc=col[st[i]],hr=row[st[i]],ic=col[i],ir=row[i];for(let k=0;k<4;k++){const nhc=hc+dd[k][0],nhr=hr+dd[k][1];if(nhc<0||nhc>=cols||nhr<0||nhr>=rows)continue;const tile=nhr*cols+nhc,p2=pos[tile];if(comp[p2]===comp[i])continue;const g2=seed[comp[p2]];const tc=col[g2]+((ic+dd[k][0])-col[p2]),tr=row[g2]+((ir+dd[k][1])-row[p2]);if(tc<0||tc>=cols||tr<0||tr>=rows)continue;push(g2,tr*cols+tc);}}
  return mv;}
-function solveFast(init,cols,rows){
- const N=cols*rows,BW=2,capDepth=Math.ceil(2.4*N);
- let beam=[{st:init.slice(),mv:[]}];const seen=new Set([hashSt(init)]);
- for(let d=0;d<capDepth;d++){
-  for(const b of beam)if(isSolved(b.st))return b.mv;
-  const cand=[];
-  for(const b of beam){const an=analyzeF(b.st,cols,rows),mv=genF(b.st,cols,rows,an);
-   for(let m=0;m<mv.length;m+=2){const ns=b.st.slice();if(!applyGrab(ns,cols,rows,mv[m],mv[m+1]))continue;
-    const k=hashSt(ns);if(seen.has(k))continue;cand.push({st:ns,k,mv:b.mv.concat([{from:mv[m],to:mv[m+1]}]),sc:scoreF(ns,cols,rows,analyzeF(ns,cols,rows))});}}
+function scoreFast(st,c){const{N,cols,rows,key,size,col,row}=c;let home=0,adj=0,man=0;
+ for(let i=0;i<N;i++){if(st[i]===i)home++;else{man+=Math.abs((i%cols)-col[st[i]])+Math.abs(((i/cols)|0)-row[st[i]]);}
+  if((i%cols)+1<cols&&key[i]===key[i+1])adj++;if(((i/cols)|0)+1<rows&&key[i]===key[i+cols])adj++;}
+ let maxC=0;for(let s=0;s<c.n;s++)if(size[s]>maxC)maxC=size[s];
+ return 12*home+6*adj+8*maxC-3*c.n-2*man;}
+function beamFast(init,cols,rows,BW,deadline,cM,cS){const capDepth=Math.ceil(2.6*cols*rows);
+ let beam=[{st:Uint8Array.from(init),mv:[]}];const seen=new Set([beam[0].st.join(',')]);
+ for(let d=0;d<capDepth;d++){if(Date.now()>deadline)return null;
+  for(const b of beam)if(isSolved(b.st))return b.mv;const cand=[];
+  for(const b of beam){keysF(b.st,cM);analyzeFast(b.st,cM);const mv=genFast(b.st,cM);
+   for(let m=0;m<mv.length;m+=2){const ns=b.st.slice();if(!applyGrabFast(ns,cM,mv[m],mv[m+1]))continue;const kk=ns.join(',');if(seen.has(kk))continue;keysF(ns,cS);analyzeFast(ns,cS);cand.push({st:ns,k:kk,mv:b.mv.concat([mv[m],mv[m+1]]),sc:scoreFast(ns,cS)});}}
   if(!cand.length)return null;cand.sort((a,b)=>b.sc-a.sc);
-  beam=[];for(const c of cand){if(seen.has(c.k)&&beam.length)continue;seen.add(c.k);beam.push(c);if(beam.length>=BW)break;}
- }
- for(const b of beam)if(isSolved(b.st))return b.mv;return null;
-}
+  beam=[];for(const c of cand){if(seen.has(c.k)&&beam.length)continue;seen.add(c.k);beam.push(c);if(beam.length>=BW)break;}}
+ for(const b of beam)if(isSolved(b.st))return b.mv;return null;}
+function solveFast(init,cols,rows){try{
+  const cM=makeCtx(cols,rows),cS=makeCtx(cols,rows),t0=Date.now();
+  const safe=beamFast(init,cols,rows,1,t0+700,cM,cS);     // 保底:貪婪(短時限)
+  const wide=beamFast(init,cols,rows,4,t0+1500,cM,cS);    // BW4(wall-clock 上限 1.5s)
+  let best=null;for(const m of [safe,wide])if(m&&(!best||m.length<best.length))best=m;
+  if(!best)return null;const out=[];for(let i=0;i<best.length;i+=2)out.push({from:best[i],to:best[i+1]});return out;
+ }catch(e){return null;}}
 // 解後:嘗試刪去可省的動作
 function postTrim(init,moves,cols,rows){let cur=moves,improved=true,guard=0;
  const replay=mv=>{const st=init.slice();for(const m of mv)if(!applyGrab(st,cols,rows,m.from,m.to))return null;return st;};
