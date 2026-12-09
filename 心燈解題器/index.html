@@ -47,6 +47,11 @@ canvas{display:block;width:100%;height:auto}
 .stepinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-variant-numeric:tabular-nums}
 .stepinfo .count{font-size:1.5rem;font-weight:700;font-family:var(--disp)}
 .stepinfo .count small{font-size:.9rem;color:var(--muted);font-weight:400}
+.autoplay{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.autoplay #playBtn{width:auto;padding:.6em 1.1em;flex:0 0 auto}
+.autoplay #playBtn.playing{background:var(--warn);color:#fff;border-color:var(--warn)}
+.autoplay label{flex:1;min-width:150px;font-size:.84rem;color:var(--muted)}
+.autoplay .slider{margin:6px 0 0}
 .chip{display:inline-block;padding:.08em .5em;border-radius:6px;font-weight:700}
 .chipA{background:var(--accent);color:#1a1410} .chipB{background:var(--hi);color:#1a1410}
 .manual{margin-top:14px} .manual select{width:100%;padding:.7em .8em;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:1rem;font-family:inherit;margin-top:6px}
@@ -98,8 +103,14 @@ canvas{display:block;width:100%;height:auto}
         <button class="btn" id="nextBtn" style="width:auto;padding:.6em 1.1em">下一步 ▶</button>
       </div>
     </div>
+    <div class="autoplay">
+      <button class="btn sec" id="playBtn">▶ 自動播放</button>
+      <label for="delay">延遲 <b id="delayVal">1.0</b> 秒(到時自動下一步)
+        <input type="range" class="slider" id="delay" min="0.1" max="5" step="0.1" value="1">
+      </label>
+    </div>
     <div class="note" id="doneNote" hidden></div>
-    <p class="hint">亮橘框=要「抓起來」的那塊,淺黃框=拖去的位置。拖好後按「下一步」。</p>
+    <p class="hint">亮橘框=要「抓起來」的那塊,淺黃框=拖去的位置。拖好後按「下一步」,或開自動播放。</p>
     <div class="row"><button class="btn sec" id="restart">換一張截圖</button></div>
   </section>
 </div>
@@ -325,7 +336,7 @@ $('drop').addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readI
 window.addEventListener('paste',e=>{if(!$('s1').hidden||!$('s2').hidden)for(const it of (e.clipboardData||{}).items||[])if(it.type.startsWith('image/')){readImg(it.getAsFile());break;}});
 function readImg(file){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{shotImg=im;crop.cx=.5;crop.cy=.5;crop.scale=.86;$('sizeSlider').value=86;manualPick='';$('manualWrap').hidden=true;$('alignNote').innerHTML='';show(2);requestAnimationFrame(drawShot);};im.src=fr.result;};fr.readAsDataURL(file);}
 $('backTo1').onclick=()=>show(1);
-$('restart').onclick=()=>{$('file').value='';show(1);};
+$('restart').onclick=()=>{stopPlay();$('file').value='';show(1);};
 
 // ② 對準
 const shotCv=$('shotCv'),sctx=shotCv.getContext('2d');
@@ -388,7 +399,7 @@ $('confirmBtn').onclick=async()=>{
     if(ambiguous>N*0.25){$('alignNote').innerHTML='<div class="note warn">有些格子不好分辨,框可能沒對準。開「顯示格線」確認每格對齊後再試;或用手動選關。</div>';$('confirmBtn').disabled=false;return;}
     $('alignNote').innerHTML='';$('confirmBtn').disabled=false;
     $('detLine').innerHTML=`已辨識:<b>${detLine}</b> · 最少 <b>${moves.length}</b> 步`;
-    stepState=perm.slice();stepIdx=0;$('totStep').textContent=moves.length;$('doneNote').hidden=true;
+    stopPlay();stepState=perm.slice();stepIdx=0;$('totStep').textContent=moves.length;$('doneNote').hidden=true;
     show(3);requestAnimationFrame(renderBoard);
   }catch(err){$('alignNote').innerHTML='<div class="note warn">發生錯誤:'+err.message+'</div>';$('confirmBtn').disabled=false;}
 };
@@ -428,8 +439,18 @@ function renderBoard(){
   $('curStep').textContent=Math.min(stepIdx,moves.length);$('prevBtn').disabled=stepIdx===0;$('nextBtn').disabled=stepIdx>=moves.length;
   if(stepIdx>=moves.length){$('doneNote').hidden=false;$('doneNote').className='note good';$('doneNote').textContent=`全部 ${moves.length} 步完成。`;}
 }
-$('nextBtn').onclick=()=>{if(stepIdx<moves.length){applyGrab(stepState,curLevel.cols,curLevel.rows,moves[stepIdx].from,moves[stepIdx].to);stepIdx++;renderBoard();}};
-$('prevBtn').onclick=()=>{if(stepIdx>0){stepIdx--;stepState=perm.slice();for(let k=0;k<stepIdx;k++)applyGrab(stepState,curLevel.cols,curLevel.rows,moves[k].from,moves[k].to);renderBoard();}};
+function stepForward(){if(stepIdx<moves.length){applyGrab(stepState,curLevel.cols,curLevel.rows,moves[stepIdx].from,moves[stepIdx].to);stepIdx++;renderBoard();return true;}return false;}
+$('nextBtn').onclick=()=>{stepForward();};
+$('prevBtn').onclick=()=>{stopPlay();if(stepIdx>0){stepIdx--;stepState=perm.slice();for(let k=0;k<stepIdx;k++)applyGrab(stepState,curLevel.cols,curLevel.rows,moves[k].from,moves[k].to);renderBoard();}};
+// 自動播放
+let playing=false,playTimer=null;
+const delayMs=()=>Math.max(0.1,Math.min(5,parseFloat($('delay').value)||1))*1000;
+function tick(){playTimer=setTimeout(()=>{if(!playing)return;if(!stepForward()||stepIdx>=moves.length){stopPlay();}else tick();},delayMs());}
+function startPlay(){if(playing||!moves||stepIdx>=moves.length)return;playing=true;$('playBtn').textContent='⏸ 暫停';$('playBtn').classList.add('playing');tick();}
+function stopPlay(){playing=false;if(playTimer){clearTimeout(playTimer);playTimer=null;}const pb=$('playBtn');if(pb){pb.textContent='▶ 自動播放';pb.classList.remove('playing');}}
+$('playBtn').onclick=()=>{playing?stopPlay():startPlay();};
+$('delay').oninput=()=>{$('delayVal').textContent=parseFloat($('delay').value).toFixed(1);try{localStorage.setItem('xd_delay',$('delay').value);}catch(e){}};
+try{const d=localStorage.getItem('xd_delay');if(d){$('delay').value=d;$('delayVal').textContent=parseFloat(d).toFixed(1);}}catch(e){}
 </script>
 </body>
 </html>
