@@ -36,7 +36,8 @@ canvas{display:block;width:100%;height:auto}
 .slabel{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
 .note{background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;padding:.6em .8em;font-size:.86rem;margin-top:14px}
 .note.warn{border-left-color:var(--warn)} .note.good{border-left-color:var(--good)}
-.dropbig{margin-top:18px;border:2px dashed var(--line);border-radius:16px;padding:46px 18px;text-align:center;color:var(--muted);cursor:pointer}
+.dropbig{display:block;width:100%;margin-top:18px;border:2px dashed var(--line);border-radius:16px;padding:46px 18px;text-align:center;color:var(--muted);cursor:pointer}
+.dropbig p{margin:.4em 0}
 .dropbig.hot{border-color:var(--accent);background:var(--panel2);color:var(--fg)}
 .dropbig .ic{font-size:2.4rem;line-height:1}
 .detline{font-size:.95rem;margin:2px 0 0;text-align:center}
@@ -328,21 +329,25 @@ $('confirmBtn').onclick=async()=>{
 // ③ 解題盤面
 const boardCv=$('boardCv'),bctx=boardCv.getContext('2d');
 function renderBoard(){
-  const lv=curLevel,cols=lv.cols,rows=lv.rows,maxW=Math.min(520,($('s3').clientWidth||480)-0),S=Math.max(24,Math.floor(maxW/cols));
-  boardCv.width=cols*S;boardCv.height=rows*S;
-  const ow=origImg.naturalWidth/cols,oh=origImg.naturalHeight/rows;
+  const lv=curLevel,cols=lv.cols,rows=lv.rows;
+  // 維持原圖比例(704:1052),格子非正方形;固定內部解析度, CSS 自適應寬度
+  const iw=origImg.naturalWidth,ih=origImg.naturalHeight;
+  const IW=1040,IH=Math.round(IW*ih/iw);
+  boardCv.width=IW;boardCv.height=IH;
+  const CW=IW/cols,CH=IH/rows,mn=Math.min(CW,CH);
+  const ow=iw/cols,oh=ih/rows;
   for(let pos=0;pos<cols*rows;pos++){const home=stepState[pos];const[pc,pr]=rc(pos,cols);const[hc,hr]=rc(home,cols);
-    bctx.drawImage(origImg,hc*ow,hr*oh,ow,oh,pc*S,pr*S,S,S);}
+    bctx.drawImage(origImg,hc*ow,hr*oh,ow,oh,pc*CW,pr*CH,CW+0.5,CH+0.5);}
   bctx.strokeStyle='rgba(0,0,0,.35)';bctx.lineWidth=1;
-  for(let i=1;i<cols;i++){bctx.beginPath();bctx.moveTo(i*S,0);bctx.lineTo(i*S,boardCv.height);bctx.stroke();}
-  for(let i=1;i<rows;i++){bctx.beginPath();bctx.moveTo(0,i*S);bctx.lineTo(boardCv.width,i*S);bctx.stroke();}
+  for(let i=1;i<cols;i++){bctx.beginPath();bctx.moveTo(i*CW,0);bctx.lineTo(i*CW,boardCv.height);bctx.stroke();}
+  for(let i=1;i<rows;i++){bctx.beginPath();bctx.moveTo(0,i*CH);bctx.lineTo(boardCv.width,i*CH);bctx.stroke();}
   if(stepIdx<moves.length){const m=moves[stepIdx];const[fc,fr]=rc(m.from,cols);const[tc,tr]=rc(m.to,cols);
-    const acc=cs('--accent'),hi=cs('--hi');bctx.lineWidth=Math.max(3,S*0.08);
-    bctx.strokeStyle=hi;bctx.strokeRect(tc*S+2,tr*S+2,S-4,S-4);
-    bctx.strokeStyle=acc;bctx.strokeRect(fc*S+2,fr*S+2,S-4,S-4);
-    const x1=fc*S+S/2,y1=fr*S+S/2,x2=tc*S+S/2,y2=tr*S+S/2;
-    bctx.strokeStyle=acc;bctx.lineWidth=Math.max(3,S*0.06);bctx.beginPath();bctx.moveTo(x1,y1);bctx.lineTo(x2,y2);bctx.stroke();
-    const ang=Math.atan2(y2-y1,x2-x1),ah=Math.max(8,S*0.22);bctx.fillStyle=acc;bctx.beginPath();bctx.moveTo(x2,y2);
+    const acc=cs('--accent'),hi=cs('--hi');bctx.lineWidth=Math.max(3,mn*0.09);
+    bctx.strokeStyle=hi;bctx.strokeRect(tc*CW+2,tr*CH+2,CW-4,CH-4);
+    bctx.strokeStyle=acc;bctx.strokeRect(fc*CW+2,fr*CH+2,CW-4,CH-4);
+    const x1=fc*CW+CW/2,y1=fr*CH+CH/2,x2=tc*CW+CW/2,y2=tr*CH+CH/2;
+    bctx.strokeStyle=acc;bctx.lineWidth=Math.max(3,mn*0.07);bctx.beginPath();bctx.moveTo(x1,y1);bctx.lineTo(x2,y2);bctx.stroke();
+    const ang=Math.atan2(y2-y1,x2-x1),ah=Math.max(8,mn*0.28);bctx.fillStyle=acc;bctx.beginPath();bctx.moveTo(x2,y2);
     bctx.lineTo(x2-ah*Math.cos(ang-0.4),y2-ah*Math.sin(ang-0.4));bctx.lineTo(x2-ah*Math.cos(ang+0.4),y2-ah*Math.sin(ang+0.4));bctx.closePath();bctx.fill();
     $('instr').innerHTML='把 <span class="chip chipA">亮橘</span> 那塊拖到 <span class="chip chipB">淺黃</span> 的位置';
   }else{$('instr').innerHTML='🎉 完成!拼圖已全部歸位';}
